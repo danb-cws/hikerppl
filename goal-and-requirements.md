@@ -12,84 +12,127 @@ One installable map for the group — see your own location and the leader's liv
 
 ## Overview
 
-HikerPPL is a progressive web app (PWA) served from GitHub Pages, for a hiking group. The leader
-live-publishes their route; every other member installs the app and sees that live route alongside their
-own GNSS position and heading, so nobody gets lost when the line stretches out. It works on the hill: the
-app shell and the OpenStreetMap-based layer cache for offline use. Anonymous members see the shared route
-and contribute nothing; the leader publishes it, and the day's shared data is wiped at 3am.
+HikerPPL is a progressive web app (PWA) for a hiking group of roughly 100 followers plus one leader per
+hike. The leader signs in and live-broadcasts their trail under a short **hike name** (e.g. "Ridge
+Walk"); followers see the leader's full route alongside their own GNSS position, so walkers who fall
+behind can catch up — including late joiners, who see the whole track from the start of the hike.
+Several hikes can run the same day in different places, kept apart by their hike name. A leader can hand
+off mid-hike and the trail continues under the same hike name. Shared tracks and waypoints are wiped at
+3am; the cached map and last-seen route keep working without signal.
 
 ## Problem Statement
 
-On a group hike the line stretches out, gaps build up, and walkers at the back lose the group. There's no
-single place to see where the leader is and where you are. HikerPPL is that map: the leader's live route
-and your own location, on one installable map that works without signal.
+On a group hike the line stretches out and walkers at the back lose the group. There is no single place
+to see where the leader is and where you are — and no way to catch up if you join late or the leader
+changes. HikerPPL is that map: the leader's live route and your own location on one installable map,
+per hike, that works without signal.
 
 ## Target Users
 
-- **Anonymous member** — a walker who installs the PWA to see their own location and follow the leader's
-  live route; contributes nothing. Up to ~100.
-- **Identified member (leader)** — the one member in the first build who live-publishes their route for
-  everyone else.
+- **Follower** (~100 per hike) — sees their own position and one hike's live route; joins late and still
+  sees the whole track; may ignore every hike and use the map solo.
+- **Leader** (one per hike at a time) — signs in, broadcasts a trail, drops waypoints; can hand off to
+  another leader mid-hike.
+
+## Primary Requirements
+
+1. **Leader sign-in and broadcast.** The leader signs in and can start broadcasting a trail under a
+   short hike name (defaults to their own name).
+2. **Followers see the full track.** Followers see their own location plus the leader's live route. Late
+   joiners see the whole track from the start of the hike, not just points published after they joined.
+3. **Multiple hikes per day.** Two hikes can run the same day in different locations; each is a separate
+   broadcast with its own track and waypoints, identified by its hike name.
+4. **Follower opt-in, one hike at a time.** A follower gets a prompt per active hike ("`Ridge Walk` with
+   `Martin` — show / ignore"). Choosing *show* on one auto-ignores the others. If a new hike starts
+   later, its prompt lets the follower switch (hiding the previous hike's track). There is no other
+   switch control.
+5. **Leader waypoints.** The leader drops named waypoints (e.g. "Lunch stop") that followers see on the
+   map.
+6. **Leader handoff.** The trail is continuous across a handoff: a new leader broadcasts under the same
+   hike name and the route keeps growing; the displayed leader name updates.
+7. **3am wipe.** All shared tracks and waypoints are cleared automatically at 3am.
+8. **Offline.** The map and the last-seen route remain usable with no signal.
+
+## Secondary Requirements
+
+Shipped but not the priority:
+
+- Personal track recording and GPX export.
+- Personal (non-shared) waypoints.
+- Leader text notices.
+- Settings (units km/mi, leader/user colours).
+- Fullscreen and connection-lost indication.
 
 ## Jobs to Be Done
 
-- When the line stretches out, I want to see the leader's live route and my own position, so I don't get
-  lost.
-- When I have no signal, I want the map to still work, so I can still follow the route.
-- When I'm the leader, I want to live-publish my track, so the group can follow me.
+- When I fall behind, I want to see the leader's live route and my own position, so I don't get lost.
+- When I join late, I want the whole track from the start, so I can catch up.
+- When I have no signal, I want the map to still work.
+- When I am the leader, I want to broadcast my track and waypoints under my hike, so the group can
+  follow — and hand off without breaking the trail.
 
 ## Key User Story
 
-A walker at the back of the group opens HikerPPL on the hill: the map shows their own position and the
-leader's live route, so they can see where to catch up — even with no signal, using the cached map.
+A walker at the back of the group opens HikerPPL on the hill, picks their hike from the prompt, and sees
+their own position and the leader's whole live route — so they can catch up, even with no signal.
 
 ## Goals
 
-- Show each walker's own location and the leader's live route.
-- Let the leader live-publish their track so the group can follow it.
+- Show each follower's own location and their chosen hike's full live route.
+- Let the leader live-publish a track and waypoints under a hike name.
+- Keep two simultaneous hikes' data separate.
+- Keep the trail continuous across a leader handoff.
 - Keep the map usable with no signal for areas already cached.
-- Remove all shared waypoints and tracks automatically each day at 3am.
+- Remove each day's shared tracks and waypoints at 3am.
 
 ## Non-Goals
 
 - No full registration or identity system — one shared leader credential (a fixed password for the
-  leader role), where the leader's *name* is a display label rather than a separate account.
-- No Identified↔Identified text messaging.
-- No distributed-versus-classic architecture decision yet (RNS/LXMF remains an open option for later).
-- Google Maps is not included — its tiles cannot legally be cached offline, and OS maps are served through
-  the official Ordnance Survey API instead.
+  leader role); the leader's *name* and *hike name* are display labels, not separate accounts.
+- No follower-to-follower messaging.
+- No distributed-versus-classic architecture decision yet (RNS/LXMF remains an open option).
+- Google Maps is not included — its tiles cannot legally be cached offline; OS maps use the official
+  Ordnance Survey API instead.
 
 ## Success Conditions
 
-- A member opens the PWA and sees their own position and the leader's live route on the map.
-- A member with no signal opens the PWA and still sees the map plus the leader's last published route.
-- The leader's route updates on other members' maps as they walk.
+- A follower opens the PWA, picks a hike, and sees their own position plus the leader's full route.
+- A late-joining follower sees the whole track from the start of the hike.
+- Two hikes the same day stay separate, and a follower follows only one.
+- A leader hands off and the trail continues with the new leader's name shown.
+- A follower with no signal still sees the map and the last published route.
 - At 3am, the day's waypoints and tracks are gone.
 
 ## Capabilities
 
-- **Installable PWA.** Served from GitHub Pages; installs to the home screen and updates itself via the
-  service worker. *(One map every member has.)*
-- **Own position with a heading arrow.** The member's GNSS location is shown; a direction arrow appears
-  when moving. *(Goal 1.)*
-- **Leader broadcast (opt-in).** A leader streams their live track and waypoints to Firebase; members
-  get a "`<name>` is live tracking" prompt and choose to *show* or *dismiss* it. *(Goals 1 & 2.)*
-- **Text notice.** A leader can send a short notice that pops up for every member until dismissed.
-- **Personal track recording.** Any user records their own track and named waypoints locally, shown in
-  their chosen colour (pink by default) and exportable as a GPX; never shared. *(Goal 1, personal.)*
-- **Selectable map layers.** OpenTopoMap (default), OSM base plus the Waymarked Trails hiking overlay
-  (offline fallback), and Ordnance Survey's official Maps API for the premium UK look. *(Goal 1.)*
-- **Offline tile caching.** The OSM-based layer caches tiles locally (with OSM attribution) so the map
-  works without signal; the OS Maps layer is online-only, per its terms. *(Goal 3.)*
-- **Daily wipe at 3am.** All shared waypoints and tracks are deleted automatically each day at 3am.
-  *(Goal 4.)*
+- **Installable PWA.** Served from GitHub Pages; installs to the home screen and updates via the service
+  worker.
+- **Own position with a heading arrow.** GNSS position with a direction arrow when moving.
+- **Hike broadcast (opt-in).** A leader broadcasts a trail and waypoints under a hike name; followers
+  pick one hike to follow from per-hike prompts.
+- **Whole-track display.** The route is the hike's full track for the day, so late joiners see it all.
+- **Multiple simultaneous hikes.** Hikes are keyed by hike name, so separate groups stay separate.
+- **Continuous handoff.** A new leader continues the same hike's trail; the leader label updates.
+- **Leader waypoints.** Named waypoints dropped by the leader are shared with followers.
+- **Selectable map layers.** OpenTopoMap (default), OSM + Waymarked Trails (offline fallback), and the
+  optional Ordnance Survey layer.
+- **Offline tile caching.** The OSM-based layer caches tiles; the OS layer is online-only.
+- **Daily wipe at 3am.** Shared tracks and waypoints are deleted automatically each day at 3am.
 
 ## Technology
 
 | Aspect | Choice | Rationale |
 | --- | --- | --- |
 | Delivery | PWA on GitHub Pages | No app-store review; installable and self-updating |
-| Offline layer | OSM base + Waymarked Trails hiking overlay, tile-cached with attribution | Free and legal to cache offline; hiking-oriented |
-| Premium layer | Ordnance Survey Maps API (online-only) | Official UK OS maps; the-hug.net tiles may not be reused |
-| Positioning | Browser Geolocation API (GNSS) | Cross-platform; heading from the device's heading / movement |
-| Auth (MVP) | One shared leader account: the leader signs in with a display **name** + a fixed **password** against a fixed Firebase email (name is a label, not a credential) | Placeholder until the registration process is designed |
+| Backend | Firebase Realtime Database + Cloud Functions | One shared node read by many listeners; a scheduled function wipes at 3am |
+| Map | Leaflet with raster tile layers | Vanilla TS; raster tiles are exactly Leaflet's strength |
+| Offline layer | OSM + Waymarked Trails, tile-cached with attribution | Free and legal to cache offline |
+| Premium layer | Ordnance Survey Maps API (online-only) | Official UK OS maps |
+| Positioning | Browser Geolocation API (GNSS) | Cross-platform |
+| Auth (MVP) | One shared leader account: name + fixed password against a fixed Firebase email | Placeholder until registration is designed |
+
+## Data model (shared state)
+
+Shared state is keyed by **hike name + date** so two hikes the same day do not collide, and the 3am wipe
+deletes a day's data wholesale. The full schema and rules live in `hikerppl-firebase-backend`; the hike
+name is the unit of separation, and a handoff changes the broadcast's leader name but not the hike name.
