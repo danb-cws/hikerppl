@@ -65,6 +65,31 @@ const renderPersonalWaypoints = () => {
   );
 };
 
+const renderActiveTrack = () => {
+  map.setActiveTrack(recorder.getActivePoints(), personalColor());
+};
+
+let wakeLock: WakeLockSentinel | null = null;
+
+const syncWakeLock = async () => {
+  const active = leader.isBroadcasting() || recorder.getState() !== 'idle';
+  try {
+    if (active) {
+      if ('wakeLock' in navigator && !wakeLock) {
+        wakeLock = await navigator.wakeLock.request('screen');
+        wakeLock.addEventListener('release', () => {
+          wakeLock = null;
+        });
+      }
+    } else if (wakeLock) {
+      await wakeLock.release().catch(() => {});
+      wakeLock = null;
+    }
+  } catch {
+    // unsupported or denied; tracking still works without keep-awake
+  }
+};
+
 const pushLeaderState = () => {
   const signedIn = leader.isSignedIn();
   toolbar.setLeaderState({
@@ -75,6 +100,8 @@ const pushLeaderState = () => {
   map.setOwnLabelVisible(!signedIn);
   renderPersonalTracks();
   renderPersonalWaypoints();
+  renderActiveTrack();
+  void syncWakeLock();
 };
 
 const toggleFullscreen = () => {
@@ -146,6 +173,8 @@ recorder.onChanged(() => {
   toolbar.setRecorderState(recorder.getState());
   toolbar.setDistance(recorder.getDistanceMeters());
   renderPersonalTracks();
+  renderActiveTrack();
+  void syncWakeLock();
 });
 
 leader.onStateChanged(pushLeaderState);
@@ -172,6 +201,10 @@ document.addEventListener('fullscreenchange', () => {
   toolbar.setFullscreen(Boolean(document.fullscreenElement));
 });
 
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') void syncWakeLock();
+});
+
 // initial render
 toolbar.setLayers(map.listLayers(), map.activeLayer());
 toolbar.setSettings(settings);
@@ -189,6 +222,7 @@ const positioningStartedAt = Date.now();
 startPositioning((fix) => {
   map.setOwnPosition(fix);
   recorder.onFix(fix);
+  renderActiveTrack();
   leader.onFix(fix);
   toolbar.setDistance(recorder.getDistanceMeters());
 

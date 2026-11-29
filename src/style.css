@@ -471,6 +471,33 @@ body,
     drop-shadow(-1px 0 0 rgba(0, 0, 0, 0.7));
 }
 
+.hikerppl-dim {
+  position: absolute;
+  inset: 0;
+  z-index: 1500;
+  background: #000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  cursor: pointer;
+}
+
+.hikerppl-dim-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #2fce6b;
+  box-shadow: 0 0 0 0 rgba(47, 206, 107, 0.6);
+  animation: hikerppl-pulse 1.6s infinite;
+}
+
+.hikerppl-dim-text {
+  color: #9aa3ad;
+  font: 13px system-ui, sans-serif;
+}
+
 /* ---- text notice ---- */
 .hikerppl-notice {
   position: absolute;

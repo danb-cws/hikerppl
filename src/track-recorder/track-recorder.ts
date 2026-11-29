@@ -30,6 +30,7 @@ export interface RecorderApi {
   onFix(fix: PositionFix): void;
   getState(): RecorderState;
   getDistanceMeters(): number;
+  getActivePoints(): LatLng[];
   listSavedTracks(): SavedTrack[];
   deleteTrack(id: string): void;
   /** Fires on structural changes (state, saved tracks) — not on every position fix. */
@@ -120,6 +121,9 @@ export function createRecorder(): RecorderApi {
     },
     getDistanceMeters() {
       return distanceMeters;
+    },
+    getActivePoints() {
+      return state === 'idle' ? [] : points;
     },
     listSavedTracks() {
       return savedTracks;

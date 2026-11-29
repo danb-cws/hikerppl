@@ -40,6 +40,7 @@ export interface MapApi {
   setLeaderColor(color: string): void;
   setLeaderMarker(point: LatLng | null, name: string | null): void;
   setPersonalTracks(tracks: PersonalTrack[]): void;
+  setActiveTrack(points: LatLng[], color: string): void;
   onPersonalTrackLongPress(handler: (id: string) => void): void;
   setPersonalWaypoints(waypoints: PersonalWaypointView[]): void;
   onPersonalWaypointLongPress(handler: (id: string) => void): void;
@@ -156,6 +157,7 @@ export function createMap(el: HTMLElement): MapApi {
   const waypointLayer = L.layerGroup().addTo(map);
   const personalLayer = L.layerGroup().addTo(map);
   const personalWaypointLayer = L.layerGroup().addTo(map);
+  const activeTrack = L.polyline([], { weight: 4, opacity: 0.9 }).addTo(map);
 
   const personalLines = new Map<string, L.Polyline>();
   let personalLongPressHandler: ((id: string) => void) | null = null;
@@ -274,6 +276,10 @@ export function createMap(el: HTMLElement): MapApi {
         personalLines.set(track.id, line);
         bindLongPress(line, () => personalLongPressHandler?.(track.id));
       }
+    },
+    setActiveTrack(points, color) {
+      activeTrack.setStyle({ color });
+      activeTrack.setLatLngs(points.map((p) => L.latLng(p.lat, p.lng)));
     },
     onPersonalTrackLongPress(handler) {
       personalLongPressHandler = handler;

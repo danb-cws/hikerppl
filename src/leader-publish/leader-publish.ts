@@ -189,7 +189,7 @@ export function createLeader(): LeaderApi {
       get(sessionRef())
         .then((snap) => {
           const cur = snap.val() as { name?: string } | null;
-          if (cur?.name) {
+          if (!name && cur?.name) {
             name = cur.name;
             writeName(cur.name);
             emit();

@@ -150,7 +150,25 @@ export function createToolbar(container: HTMLElement, cb: ToolbarCallbacks): Too
   // ---- message dialog ----
   const messageDialog = el('div', 'hikerppl-popup hikerppl-center-dialog hikerppl-hidden');
 
-  container.append(bar, layersMenu, sheet, fsFloat, broadcastPrompt, noticePopup, trackDetails, waypointDialog, noticeDialog, messageDialog);
+  // ---- dim overlay (keep the screen on but dark while broadcasting) ----
+  const dimOverlay = el('div', 'hikerppl-dim hikerppl-hidden');
+  const dimDot = el('span', 'hikerppl-dim-dot');
+  const dimText = el('span', 'hikerppl-dim-text', 'Broadcasting — tap to view map');
+  dimOverlay.append(dimDot, dimText);
+
+  let dimPeekTimer: number | null = null;
+  const scheduleDimPeek = () => {
+    if (dimPeekTimer) window.clearTimeout(dimPeekTimer);
+    dimPeekTimer = window.setTimeout(() => {
+      if (leaderState.broadcasting) dimOverlay.classList.remove('hikerppl-hidden');
+    }, 20000);
+  };
+  dimOverlay.addEventListener('click', () => {
+    dimOverlay.classList.add('hikerppl-hidden');
+    scheduleDimPeek();
+  });
+
+  container.append(bar, layersMenu, sheet, fsFloat, broadcastPrompt, noticePopup, trackDetails, waypointDialog, noticeDialog, messageDialog, dimOverlay);
 
   // ---- rendering helpers ----
   const renderLayers = () => {
@@ -317,12 +335,16 @@ export function createToolbar(container: HTMLElement, cb: ToolbarCallbacks): Too
     trackDetails.textContent = '';
     const h = el('h3', '', 'My track');
     const meta = el('p', 'hikerppl-track-meta', `${details.length} · ${details.date}`);
+    const row = el('div', 'hikerppl-btnrow');
+    const cancel = el('span', 'hikerppl-btn hikerppl-btn-ghost', 'Cancel');
     const del = el('span', 'hikerppl-btn hikerppl-btn-danger', 'Delete');
+    cancel.addEventListener('click', () => trackDetails.classList.add('hikerppl-hidden'));
     del.addEventListener('click', () => {
       cb.onTrackDelete(details.id);
       trackDetails.classList.add('hikerppl-hidden');
     });
-    trackDetails.append(h, meta, del);
+    row.append(cancel, del);
+    trackDetails.append(h, meta, row);
   };
 
   // ---- public API ----
@@ -347,10 +369,15 @@ export function createToolbar(container: HTMLElement, cb: ToolbarCallbacks): Too
       if (!sheet.classList.contains('hikerppl-hidden')) renderSettings();
     },
     setLeaderState(next) {
+      const wasBroadcasting = leaderState.broadcasting;
       leaderState = next;
       broadcastBtn.classList.toggle('hikerppl-hidden', !next.signedIn);
       noticeBtn.classList.toggle('hikerppl-hidden', !next.signedIn);
       broadcastBtn.classList.toggle('active', next.broadcasting);
+      if (next.broadcasting !== wasBroadcasting) {
+        dimOverlay.classList.toggle('hikerppl-hidden', !next.broadcasting);
+        if (next.broadcasting) scheduleDimPeek();
+      }
       if (!sheet.classList.contains('hikerppl-hidden')) renderSettings();
     },
     setFullscreen(active) {
@@ -413,6 +440,7 @@ export function createToolbar(container: HTMLElement, cb: ToolbarCallbacks): Too
       container.removeChild(waypointDialog);
       container.removeChild(noticeDialog);
       container.removeChild(messageDialog);
+      container.removeChild(dimOverlay);
     },
   };
 }
