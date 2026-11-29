@@ -24,7 +24,7 @@ export interface ToolbarCallbacks {
   onLeaderSignOut(): void;
   onToggleBroadcast(): void;
   onSendNotice(text: string): void;
-  onBroadcastShow(): void;
+  onBroadcastShow(hikeName: string): void;
   onBroadcastDismiss(): void;
   onRejoin(): void;
   onNoticeDismiss(): void;
@@ -38,12 +38,13 @@ export interface ToolbarApi {
   setSettings(settings: Settings): void;
   setLeaderState(state: LeaderState): void;
   setFullscreen(active: boolean): void;
-  showBroadcastPrompt(name: string): void;
+  showBroadcastPrompt(hikes: { name: string; leader: string }[]): void;
   hideBroadcastPrompt(): void;
   setLiveIndicator(visible: boolean): void;
   showNotice(from: string, text: string): void;
   showTrackDetails(details: TrackDetails): void;
   showWaypointDialog(onPlace: (name: string) => void): void;
+  showHikeNameDialog(defaultName: string, onStart: (hikeName: string) => void): void;
   showMessageDialog(message: string): void;
   dispose(): void;
 }
@@ -150,6 +151,9 @@ export function createToolbar(container: HTMLElement, cb: ToolbarCallbacks): Too
   // ---- message dialog ----
   const messageDialog = el('div', 'hikerppl-popup hikerppl-center-dialog hikerppl-hidden');
 
+  // ---- hike-name dialog ----
+  const hikeNameDialog = el('div', 'hikerppl-popup hikerppl-center-dialog hikerppl-hidden');
+
   // ---- dim overlay (keep the screen on but dark while broadcasting) ----
   const dimOverlay = el('div', 'hikerppl-dim hikerppl-hidden');
   const dimDot = el('span', 'hikerppl-dim-dot');
@@ -168,7 +172,7 @@ export function createToolbar(container: HTMLElement, cb: ToolbarCallbacks): Too
     scheduleDimPeek();
   });
 
-  container.append(bar, layersMenu, sheet, fsFloat, broadcastPrompt, noticePopup, trackDetails, waypointDialog, noticeDialog, messageDialog, dimOverlay);
+  container.append(bar, layersMenu, sheet, fsFloat, broadcastPrompt, noticePopup, trackDetails, waypointDialog, noticeDialog, messageDialog, dimOverlay, hikeNameDialog);
 
   // ---- rendering helpers ----
   const renderLayers = () => {
@@ -304,17 +308,23 @@ export function createToolbar(container: HTMLElement, cb: ToolbarCallbacks): Too
   liveDot.addEventListener('click', () => cb.onRejoin());
 
   // ---- broadcast prompt ----
-  const renderBroadcastPrompt = (name: string) => {
+  const renderBroadcastPrompt = (hikes: { name: string; leader: string }[]) => {
     broadcastPromptBody.textContent = '';
-    const h = el('h3', '', `${name} is live tracking`);
-    const p = el('p', '', "Show their route and waypoints on your map?");
-    const row = el('div', 'hikerppl-btnrow');
-    const show = el('span', 'hikerppl-btn hikerppl-btn-green', 'Show');
-    const dismiss = el('span', 'hikerppl-btn hikerppl-btn-ghost', 'Dismiss');
-    show.addEventListener('click', () => cb.onBroadcastShow());
+    const h = el('h3', '', 'Live hikes');
+    broadcastPromptBody.appendChild(h);
+    for (const hike of hikes) {
+      const row = el('div', 'hikerppl-hike-row');
+      const label = el('span', '', `${hike.name} with ${hike.leader}`);
+      const show = el('span', 'hikerppl-btn hikerppl-btn-green', 'Show');
+      show.style.width = 'auto';
+      show.style.margin = '0';
+      show.addEventListener('click', () => cb.onBroadcastShow(hike.name));
+      row.append(label, show);
+      broadcastPromptBody.appendChild(row);
+    }
+    const dismiss = el('span', 'hikerppl-btn hikerppl-btn-ghost', 'Dismiss all');
     dismiss.addEventListener('click', () => cb.onBroadcastDismiss());
-    row.append(show, dismiss);
-    broadcastPromptBody.append(h, p, row);
+    broadcastPromptBody.appendChild(dismiss);
   };
 
   // ---- notice ----
@@ -385,8 +395,8 @@ export function createToolbar(container: HTMLElement, cb: ToolbarCallbacks): Too
       fsFloat.classList.toggle('hikerppl-hidden', !active);
       if (active) closeMenus();
     },
-    showBroadcastPrompt(name) {
-      renderBroadcastPrompt(name);
+    showBroadcastPrompt(hikes) {
+      renderBroadcastPrompt(hikes);
       broadcastPrompt.classList.remove('hikerppl-hidden');
     },
     hideBroadcastPrompt() {
@@ -429,6 +439,25 @@ export function createToolbar(container: HTMLElement, cb: ToolbarCallbacks): Too
       messageDialog.append(text, dismiss);
       messageDialog.classList.remove('hikerppl-hidden');
     },
+    showHikeNameDialog(defaultName, onStart) {
+      hikeNameDialog.textContent = '';
+      const title = el('h3', '', 'Start a hike');
+      const field = inputField('Hike name');
+      field.querySelector('input')!.value = defaultName;
+      const row = el('div', 'hikerppl-btnrow');
+      const start = el('span', 'hikerppl-btn hikerppl-btn-green', 'Start');
+      const cancel = el('span', 'hikerppl-btn hikerppl-btn-ghost', 'Cancel');
+      start.addEventListener('click', () => {
+        const hikeName = field.querySelector('input')!.value.trim();
+        if (!hikeName) return;
+        hikeNameDialog.classList.add('hikerppl-hidden');
+        onStart(hikeName);
+      });
+      cancel.addEventListener('click', () => hikeNameDialog.classList.add('hikerppl-hidden'));
+      row.append(cancel, start);
+      hikeNameDialog.append(title, field, row);
+      hikeNameDialog.classList.remove('hikerppl-hidden');
+    },
     dispose() {
       container.removeChild(bar);
       container.removeChild(layersMenu);
@@ -441,6 +470,7 @@ export function createToolbar(container: HTMLElement, cb: ToolbarCallbacks): Too
       container.removeChild(noticeDialog);
       container.removeChild(messageDialog);
       container.removeChild(dimOverlay);
+      container.removeChild(hikeNameDialog);
     },
   };
 }

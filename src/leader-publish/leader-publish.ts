@@ -22,8 +22,9 @@ export interface LeaderApi {
   signOut(): void;
   isSignedIn(): boolean;
   getName(): string | null;
+  getActiveHikeName(): string | null;
   isBroadcasting(): boolean;
-  setBroadcasting(on: boolean): void;
+  setBroadcasting(on: boolean, hikeName?: string): void;
   sendNotice(text: string): void;
   pushWaypoint(waypoint: SharedWaypoint): void;
   onFix(fix: PositionFix): void;
@@ -44,6 +45,7 @@ export function createLeader(): LeaderApi {
     signOut() {},
     isSignedIn: () => false,
     getName: () => null,
+    getActiveHikeName: () => null,
     isBroadcasting: () => false,
     setBroadcasting() {},
     sendNotice() {},
@@ -63,18 +65,25 @@ export function createLeader(): LeaderApi {
   const dbInstance = db;
   const email = leaderEmail;
 
+  const hikeRef = (hikeName: string, child?: string) => {
+    const base = `days/${todayKey()}/${sanitizeHikeName(hikeName)}`;
+    return ref(dbInstance, child ? `${base}/${child}` : base);
+  };
+
   let name: string | null = readName();
   let broadcasting = false;
   let lastPoint: { lat: number; lng: number } | null = null;
   let lastSentAt = 0;
   let broadcastStartedAt: number | null = null;
   let heartbeatTimer: number | null = null;
+  let activeHikeName: string | null = null;
   let sessionId: string | null = null;
   let sessionStartedAt: number | null = null;
   let sessionHeartbeatTimer: number | null = null;
 
-  const writeBroadcast = (active: boolean) => {
-    const node = ref(dbInstance, `days/${todayKey()}/broadcast`);
+  const writeBroadcast = (active: boolean): Promise<unknown> => {
+    if (!activeHikeName) return Promise.resolve();
+    const node = hikeRef(activeHikeName, 'broadcast');
     const now = Date.now();
     const payload = active
       ? { active: true, name: name ?? 'Leader', startedAt: broadcastStartedAt ?? now, lastBeat: now }
@@ -173,6 +182,7 @@ export function createLeader(): LeaderApi {
       lastPoint = null;
       lastSentAt = 0;
       broadcastStartedAt = null;
+      activeHikeName = null;
       clearHeartbeat();
       clearSessionHeartbeat();
       sessionId = null;
@@ -285,15 +295,19 @@ export function createLeader(): LeaderApi {
     getName() {
       return name;
     },
+    getActiveHikeName() {
+      return activeHikeName;
+    },
     isBroadcasting() {
       return broadcasting;
     },
-    setBroadcasting(on) {
+    setBroadcasting(on, hikeName) {
       if (on === broadcasting) return;
       broadcasting = on;
       lastPoint = null;
       lastSentAt = 0;
       if (on) {
+        activeHikeName = sanitizeHikeName(hikeName || name || 'Hike');
         broadcastStartedAt = Date.now();
         writeBroadcast(true).catch(() => {});
         startHeartbeat();
@@ -304,14 +318,15 @@ export function createLeader(): LeaderApi {
       emit();
     },
     sendNotice(text) {
-      const node = ref(dbInstance, `days/${todayKey()}/notice`);
-      set(node, { text, name: name ?? 'Leader', at: Date.now() }).catch(() => {});
+      if (!activeHikeName) return;
+      set(hikeRef(activeHikeName, 'notice'), { text, name: name ?? 'Leader', at: Date.now() }).catch(() => {});
     },
     pushWaypoint(waypoint) {
-      push(ref(dbInstance, `days/${todayKey()}/waypoints`), waypoint).catch(() => {});
+      if (!activeHikeName) return;
+      push(hikeRef(activeHikeName, 'waypoints'), waypoint).catch(() => {});
     },
     onFix(fix) {
-      if (!broadcasting) return;
+      if (!broadcasting || !activeHikeName) return;
       const now = Date.now();
       const moved = lastPoint
         ? Math.hypot(fix.lat - lastPoint.lat, fix.lng - lastPoint.lng) * 111_000 >= CADENCE_METERS
@@ -320,7 +335,7 @@ export function createLeader(): LeaderApi {
       if (moved || elapsed) {
         lastPoint = { lat: fix.lat, lng: fix.lng };
         lastSentAt = now;
-        push(ref(dbInstance, `days/${todayKey()}/track`), { lat: fix.lat, lng: fix.lng }).catch(
+        push(hikeRef(activeHikeName, 'track'), { lat: fix.lat, lng: fix.lng }).catch(
           () => {},
         );
       }
@@ -365,4 +380,9 @@ function authErrorMessage(error: unknown): string {
   if (code === 'auth/network-request-failed') return 'Network error — check your connection.';
   if (code === 'auth/too-many-requests') return 'Too many sign-in attempts — try again later.';
   return 'Incorrect password.';
+}
+
+function sanitizeHikeName(raw: string): string {
+  const cleaned = raw.trim().replace(/\s+/g, ' ').replace(/[.#$[\]]/g, '').slice(0, 40);
+  return cleaned || 'Hike';
 }

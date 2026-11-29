@@ -17,8 +17,8 @@ const waypointStore = createWaypointStore();
 const leader = createLeader();
 const follower = createFollower(
   {
-    showBroadcastPrompt(name) {
-      toolbar.showBroadcastPrompt(name);
+    showBroadcastPrompt(hikes) {
+      toolbar.showBroadcastPrompt(hikes);
     },
     hideBroadcastPrompt() {
       toolbar.hideBroadcastPrompt();
@@ -29,15 +29,10 @@ const follower = createFollower(
     showNotice(from, text) {
       toolbar.showNotice(from, text);
     },
-    renderShared(points, waypoints, name) {
+    renderShared(points, waypoints, leader) {
       map.addLeaderRoute(points);
       map.addWaypoints(waypoints);
-      map.setLeaderMarker(points[points.length - 1] ?? null, name);
-    },
-    clearShared() {
-      map.clearLeaderRoute();
-      map.clearWaypoints();
-      map.setLeaderMarker(null, null);
+      map.setLeaderMarker(points[points.length - 1] ?? null, leader);
     },
     renderOwnBroadcast(points, waypoints) {
       map.addLeaderRoute(points);
@@ -48,6 +43,7 @@ const follower = createFollower(
     },
   },
   () => leader.isSignedIn(),
+  () => leader.getActiveHikeName(),
 );
 
 const personalColor = () => (leader.isSignedIn() ? settings.leaderColor : settings.trackColor);
@@ -147,14 +143,20 @@ const toolbar = createToolbar(document.getElementById('app')!, {
     leader.signOut();
   },
   onToggleBroadcast() {
-    leader.setBroadcasting(!leader.isBroadcasting());
-    if (leader.isBroadcasting()) showToast('Tracking started');
+    if (leader.isBroadcasting()) {
+      leader.setBroadcasting(false);
+    } else {
+      toolbar.showHikeNameDialog(leader.getName() ?? '', (hikeName) => {
+        leader.setBroadcasting(true, hikeName);
+        showToast('Tracking started');
+      });
+    }
   },
   onSendNotice(text) {
     leader.sendNotice(text);
   },
-  onBroadcastShow() {
-    follower.show();
+  onBroadcastShow(hikeName) {
+    follower.show(hikeName);
   },
   onBroadcastDismiss() {
     follower.dismiss();
