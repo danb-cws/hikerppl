@@ -11,18 +11,16 @@ tags: [firebase, realtime]
 
 ## Purpose
 
-Lets each member opt in to the leader's broadcast and receive text notices, and keeps the last-seen
-route on screen when signal is lost.
+Lets each member follow one of possibly several simultaneous hikes, receive its notices, and keep the
+last-seen route on screen when signal is lost.
 
 ## Owns
 
-- Subscribing to `/days` in Firebase RTDB and reading today's node, so the date rolls over without a
-  re-subscribe.
-- The opt-in flow: when today's broadcast is active, prompt "`<name>` is live tracking" once per session;
-  *show* renders the route and waypoints, *dismiss* leaves a toolbar rejoin indicator.
-- The text notice popup, dismissed per-member and keyed by the notice's `at` timestamp.
-- Offline last-seen: relies on RTDB's offline persistence so the last shown route stays visible without
-  signal; a broadcast stop keeps the route, a new broadcast clears it.
+- Subscribing to `/days` and reading today's hikes (each keyed by hike name).
+- The multi-hike opt-in flow: prompt with every active hike ("`hike` with `leader`"); *show* follows one
+  hike (auto-dismissing the others), and a later prompt can *switch* to a new hike.
+- The text notice popup (from the followed hike), dismissed per-member by the notice's `at` timestamp.
+- Offline last-seen: the last shown route stays visible without signal.
 
 ## Boundary
 
@@ -31,7 +29,6 @@ route on screen when signal is lost.
 
 ## Contracts
 
-- "Today" follows the backend's date convention (see `hikerppl-firebase-backend`); a day change
-  re-subscribes to the new node.
-- A broadcast session is identified by its `startedAt`; opt-in/dismiss state is per session and reset
-  when a new session starts.
+- "Today" follows the backend's date convention (see `hikerppl-firebase-backend`).
+- A hike is identified by its name; dismissal is final for the day (no re-join), and switching happens
+  only via a later prompt.

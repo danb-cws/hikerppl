@@ -16,8 +16,8 @@ daily wipe.
 
 ## Owns
 
-- RTDB schema under `/days/{YYYY-MM-DD}/`: `track` (ordered point array), `waypoints`, `broadcast`
-  (`active`, `name`, `startedAt`), and `notice` (`text`, `name`, `at`).
+- RTDB schema under `/days/{YYYY-MM-DD}/{hikeName}/`: `track` (ordered point array), `waypoints`,
+  `broadcast` (`active`, `name`, `startedAt`, `lastBeat`), and `notice` (`text`, `name`, `at`).
 - Security rules: `.read: true`; `.write` only by the leader's UID.
 - The scheduled wipe Cloud Function.
 

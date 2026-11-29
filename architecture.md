@@ -61,8 +61,8 @@ The PWA is one SPA with five modules; each gets a module spec as it is built.
 | map | Leaflet instance, layers, own position, shared + personal tracks | — |
 | positioning | Geolocation position and the heading arrow | — |
 | track-recorder | personal GPX recording, distance, named waypoints, local storage | positioning |
-| leader-publish | sign-in, broadcast, shared waypoints, text notice | firebase-backend |
-| follower-sync | opt-in broadcast subscription, notice delivery | map, firebase-backend |
+| leader-publish | sign-in, broadcast under a hike name, shared waypoints, text notice | firebase-backend |
+| follower-sync | multi-hike opt-in (one hike at a time), switch, notice delivery | map, firebase-backend |
 
 The daily wipe is backend-only — a Cloud Function, not part of the PWA (see `hikerppl-firebase-backend`).
 
@@ -75,8 +75,9 @@ The daily wipe is backend-only — a Cloud Function, not part of the PWA (see `h
 
 ## Data model
 
-Shared state is keyed by calendar date and wiped wholesale at the daily wipe; the full schema (track,
-waypoints, broadcast, notice), date convention, and security rules live in `hikerppl-firebase-backend`.
+Shared state is keyed by **hike name + calendar date** and wiped wholesale at the daily wipe; the
+full schema (track, waypoints, broadcast, notice), date convention, and security rules live in
+`hikerppl-firebase-backend`.
 Publishing cadence and point thinning are a leader-publish concern, not an architecture invariant.
 Personal recordings are browser-local (not in Firebase) and unaffected by the wipe.
 
