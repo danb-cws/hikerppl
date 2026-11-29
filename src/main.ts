@@ -39,8 +39,9 @@ const follower = createFollower(
       map.clearWaypoints();
       map.setLeaderMarker(null, null);
     },
-    renderOwnTrail(points) {
+    renderOwnBroadcast(points, waypoints) {
       map.addLeaderRoute(points);
+      map.addWaypoints(waypoints);
     },
     centerOnLeader(point) {
       map.centerOn(point);
@@ -288,12 +289,13 @@ function showLocationHint(): void {
   document.body.appendChild(hint);
 }
 
-/** Place a waypoint: personal always, shared when signed in as leader, and in the GPX when recording. */
+/** Place a waypoint: shared when in leader mode (wiped at 3am), personal otherwise. */
 function placeWaypoint(point: { lat: number; lng: number }, name: string): void {
-  waypointStore.add(point, name);
-  recorder.addWaypoint(point.lat, point.lng, name);
   if (leader.isSignedIn()) {
     leader.pushWaypoint({ lat: point.lat, lng: point.lng, label: name });
+  } else {
+    waypointStore.add(point, name);
+    recorder.addWaypoint(point.lat, point.lng, name);
   }
 }
 
