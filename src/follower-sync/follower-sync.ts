@@ -15,6 +15,7 @@ export interface FollowerCallbacks {
   showNotice(from: string, text: string): void;
   renderShared(points: LatLng[], waypoints: Waypoint[], name: string): void;
   clearShared(): void;
+  renderOwnTrail(points: LatLng[]): void;
   centerOnLeader(point: LatLng): void;
 }
 
@@ -90,10 +91,10 @@ export function createFollower(
       (broadcast && typeof broadcast.name === 'string' && broadcast.name) || 'Leader';
 
     if (isLeader()) {
-      // This device is the leader: never prompt or render its own broadcast.
+      // The leader sees their own live trail (no prompt, no duplicate waypoints).
       cb.setLiveIndicator(false);
       cb.hideBroadcastPrompt();
-      cb.clearShared();
+      cb.renderOwnTrail(points);
     } else {
       if (startedAt !== activeStartedAt) {
         if (startedAt != null) {

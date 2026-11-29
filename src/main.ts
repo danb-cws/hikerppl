@@ -39,6 +39,9 @@ const follower = createFollower(
       map.clearWaypoints();
       map.setLeaderMarker(null, null);
     },
+    renderOwnTrail(points) {
+      map.addLeaderRoute(points);
+    },
     centerOnLeader(point) {
       map.centerOn(point);
     },
