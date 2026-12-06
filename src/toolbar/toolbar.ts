@@ -1,5 +1,6 @@
 import { formatDistance, type Settings } from '../settings';
 import type { RecorderState } from '../track-recorder/track-recorder';
+import { LEADER_MODE } from '../mode';
 
 export interface LeaderState {
   signedIn: boolean;
@@ -96,6 +97,7 @@ export function createToolbar(container: HTMLElement, cb: ToolbarCallbacks): Too
   const stopBtn = iconBtn(ICONS.stop, 'Stop & save GPX');
   const media = el('div', 'hikerppl-media');
   media.append(recordBtn, pauseBtn, stopBtn);
+  if (!LEADER_MODE) media.classList.add('hikerppl-hidden');
 
   const distanceEl = el('span', 'hikerppl-distance hikerppl-hidden', '0.00 km');
 
@@ -106,6 +108,7 @@ export function createToolbar(container: HTMLElement, cb: ToolbarCallbacks): Too
   const liveDot = el('span', 'hikerppl-live-dot hikerppl-hidden');
   liveDot.title = 'Live broadcast — tap to view';
   const settingsBtn = iconBtn(ICONS.settings, 'Settings');
+  if (!LEADER_MODE) settingsBtn.classList.add('hikerppl-hidden');
 
   const leftGroup = el('div', 'hikerppl-toolbar-group');
   leftGroup.append(layersBtn, fullscreenBtn, divider(), media);

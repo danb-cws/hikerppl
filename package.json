@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc && vite build && node stamp-sw.mjs",
+    "build": "tsc && cross-env VITE_MODE=follower vite build && node stamp-sw.mjs",
+    "build:leader": "tsc && cross-env VITE_MODE=leader vite build && node stamp-sw.mjs",
     "preview": "vite preview"
   },
   "dependencies": {
@@ -14,6 +15,7 @@
   },
   "devDependencies": {
     "@types/leaflet": "^1.9.12",
+    "cross-env": "^7.0.3",
     "typescript": "^5.5.4",
     "vite": "^5.4.8"
   }

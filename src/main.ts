@@ -7,6 +7,7 @@ import { createToolbar } from './toolbar/toolbar';
 import { loadSettings, saveSettings, formatDistance } from './settings';
 import { createWaypointStore } from './waypoints/waypoints';
 import { registerServiceWorker } from './app-shell/register-sw';
+import { LEADER_MODE } from './mode';
 import './style.css';
 
 const map = createMap(document.getElementById('map')!);
@@ -194,11 +195,13 @@ map.onPersonalTrackLongPress((id) => {
   });
 });
 
-map.onPersonalWaypointLongPress((id) => waypointStore.delete(id));
-map.onMapLongPress((point) => {
-  toolbar.showWaypointDialog((name) => placeWaypoint(point, name));
-});
-waypointStore.onChanged(renderPersonalWaypoints);
+if (LEADER_MODE) {
+  map.onPersonalWaypointLongPress((id) => waypointStore.delete(id));
+  map.onMapLongPress((point) => {
+    toolbar.showWaypointDialog((name) => placeWaypoint(point, name));
+  });
+  waypointStore.onChanged(renderPersonalWaypoints);
+}
 
 document.addEventListener('fullscreenchange', () => {
   toolbar.setFullscreen(Boolean(document.fullscreenElement));
