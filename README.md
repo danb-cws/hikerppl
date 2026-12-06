@@ -104,10 +104,36 @@ gh workflow run deploy-firebase.yml
 
 ## The leader
 
-The leader taps the hat icon in the toolbar's top-right and signs in with a **Name** and **Password** (the
-shared leader credential — the account password is fixed, e.g. `leonardo26`; the name is just the display
-name shown to members). Once signed in, the toolbar gains two extra controls:
+The leader uses the **Android app** (below) and signs in with a **Name** and **Password** (the shared
+leader credential). Once signed in, the toolbar gains leader controls:
 
-- **Broadcast** — streams the leader's live track and waypoints to everyone. Members are prompted
-  "`<name>` is live tracking" and can *show* or *dismiss* it.
-- **Notice** — sends a short text notice that pops up for every member until dismissed.
+- **Broadcast** — start a hike (enter a hike name), which streams the leader's live track and waypoints
+  to everyone. Members get a "`hike` with `leader`" prompt and can *show* or *dismiss* it.
+- **Notice** — sends a short text notice that pops up for the followed hike's members.
+
+Followers use the browser PWA (read-only): their own position plus the leader's track, waypoints and
+notices.
+
+## Leader Android app (POC)
+
+The leader build wraps the same PWA in Capacitor and adds background location tracking, so the leader's
+track keeps recording while the app is backgrounded or the screen is off.
+
+Prerequisites: Android Studio (or the Android SDK + JDK 17), and Node.js ≥ 18.
+
+```bash
+npm install
+npm run build:leader        # builds dist with the leader features + background tracking
+npx cap sync                # copies the web build + plugins into android/
+npx cap open android        # opens Android Studio
+```
+
+In Android Studio, build a **debug APK** (Build → Build App Bundle(s) / APK(s) → Build APK). Install the
+`app-debug.apk` on the leader's phone via the normal "install unknown apps" prompt (no developer options
+needed).
+
+Notes:
+- The leader app needs the Firebase `VITE_*` values in `.env` at build time (the same values as the PWA).
+- Background tracking writes via the app's Firebase SDK (Android keeps the WebView JS running in the
+  background with a foreground service). If a device aggressively freezes background apps, whitelist
+  HikerPPL in its battery settings.
