@@ -7,6 +7,7 @@ import { createToolbar } from './toolbar/toolbar';
 import { loadSettings, saveSettings, formatDistance } from './settings';
 import { createWaypointStore } from './waypoints/waypoints';
 import { registerServiceWorker } from './app-shell/register-sw';
+import { startBackgroundTracking, stopBackgroundTracking } from './background-tracking';
 import { LEADER_MODE } from './mode';
 import './style.css';
 
@@ -146,9 +147,11 @@ const toolbar = createToolbar(document.getElementById('app')!, {
   onToggleBroadcast() {
     if (leader.isBroadcasting()) {
       leader.setBroadcasting(false);
+      void stopBackgroundTracking();
     } else {
       toolbar.showHikeNameDialog(leader.getName() ?? '', (hikeName) => {
         leader.setBroadcasting(true, hikeName);
+        void startBackgroundTracking(hikeName, leader.getName() ?? 'Leader');
         showToast('Tracking started');
       });
     }
@@ -229,7 +232,7 @@ startPositioning((fix) => {
   map.setOwnPosition(fix);
   recorder.onFix(fix);
   renderActiveTrack();
-  leader.onFix(fix);
+  if (!LEADER_MODE) leader.onFix(fix);
   toolbar.setDistance(recorder.getDistanceMeters());
 
   bestAccuracy = Math.min(bestAccuracy, fix.accuracy);
