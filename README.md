@@ -117,22 +117,46 @@ notices.
 ## Leader Android app (POC)
 
 The leader build wraps the same PWA in Capacitor and adds background location tracking, so the leader's
-track keeps recording while the app is backgrounded or the screen is off.
+track keeps recording while the app is backgrounded or the screen is off. The APK can be built entirely
+from the command line — no Android Studio needed.
 
-Prerequisites: Android Studio (or the Android SDK + JDK 17), and Node.js ≥ 18.
+### One-time setup
 
-```bash
+1. Install a **JDK 17** (e.g. https://adoptium.net).
+2. Download the **Android SDK command-line tools**
+   (https://developer.android.com/studio#command-line-tools-only) and unzip so that `sdkmanager` is at
+   `C:\android-sdk\cmdline-tools\latest\bin\sdkmanager.bat`.
+3. Install the SDK packages and accept licences (PowerShell):
+
+   ```powershell
+   $env:ANDROID_HOME = "C:\android-sdk"
+   cd C:\android-sdk\cmdline-tools\latest\bin
+   .\sdkmanager.bat "platform-tools" "build-tools;34.0.0" "platforms;android-34"
+   .\sdkmanager.bat --licenses
+   ```
+
+4. Create `android\local.properties` (gitignored):
+
+   ```properties
+   sdk.dir=C:/android-sdk
+   ```
+
+### Build the APK
+
+```powershell
+cd D:\proj\HikerPPL
 npm install
-npm run build:leader        # builds dist with the leader features + background tracking
+npm run build:leader        # builds the web app with leader features + background tracking
 npx cap sync                # copies the web build + plugins into android/
-npx cap open android        # opens Android Studio
+cd android
+.\gradlew.bat assembleDebug
 ```
 
-In Android Studio, build a **debug APK** (Build → Build App Bundle(s) / APK(s) → Build APK). Install the
-`app-debug.apk` on the leader's phone via the normal "install unknown apps" prompt (no developer options
-needed).
+The APK is at `android\app\build\outputs\apk\debug\app-debug.apk`. Copy it to the leader's phone, tap it,
+and allow "install unknown apps".
 
 Notes:
+- The first Gradle run downloads Gradle 8.2.1 and dependencies, so it takes a few minutes.
 - The leader app needs the Firebase `VITE_*` values in `.env` at build time (the same values as the PWA).
 - Background tracking writes via the app's Firebase SDK (Android keeps the WebView JS running in the
   background with a foreground service). If a device aggressively freezes background apps, whitelist
